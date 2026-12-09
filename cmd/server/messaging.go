@@ -232,6 +232,7 @@ func (s *server) handleSendAudio(w http.ResponseWriter, r *http.Request) {
 		PTT                          bool
 		Seconds                      int    // duração (s); se 0 e PTT, calcula do OGG
 		Waveform                     string // 64 bytes em base64; se vazio e PTT, gera
+		Convert                      bool   // poweron: converte qualquer áudio em OGG/Opus (nota de voz) antes de enviar
 		QuotedMessageID, Participant string
 		FromMe                       bool
 		Mentions                     []string
@@ -244,6 +245,19 @@ func (s *server) handleSendAudio(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
+	}
+	// poweron: áudio gravado no navegador (webm/mp3/wav) vira nota de voz de verdade.
+	if b.PTT && b.Convert {
+		if ogg, sec, wf, cerr := transcodeVoice(data); cerr == nil && len(ogg) > 0 {
+			data = ogg
+			b.Mimetype = "audio/ogg; codecs=opus"
+			if b.Seconds == 0 && sec > 0 {
+				b.Seconds = int(sec)
+			}
+			if b.Waveform == "" && len(wf) > 0 {
+				b.Waveform = base64.StdEncoding.EncodeToString(wf)
+			}
+		}
 	}
 	var up whatsmeow.UploadResponse
 	if b.PTT {

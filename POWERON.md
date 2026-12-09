@@ -20,3 +20,5 @@ usada pela plataforma Power On (fm1.com.br) para as ligações de WhatsApp dentr
 - `GET /api/sessions/{sid}/qr.png`: devolve o QR do pareamento em PNG (o Broker guarda o último
   QR de cada sessão). Usado pelo painel de chips da Power On, que não escuta o SSE.
   Arquivos: `cmd/server/poweron_qr.go`, `broker.go` (LastQR) e a rota em `httpapi.go`.
+- `POST /messages/audio` com `ptt:true, convert:true`: converte qualquer áudio (webm/mp3/wav) em OGG/Opus
+  com ondinhas e duração antes de enviar (reaproveita `transcodeVoice`). Arquivo: `messaging.go`.
