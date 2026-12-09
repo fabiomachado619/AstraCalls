@@ -27,7 +27,10 @@ const (
 	// goroutines/conexões desnecessárias quando o WhatsApp anuncia muitos relays).
 	maxDialRelays = 3
 	// maxOpenRelays limita quantos relays ficam abertos ao mesmo tempo por chamada.
-	maxOpenRelays = 2
+	// poweron: era 2 e fechava o relay mais perto do cliente (ex.: Brasilia) quando
+	// dois de fora abriam primeiro; o celular manda o audio por ele e a gente
+	// ficava sem ouvir o cliente. Mantem todos os relays discados abertos.
+	maxOpenRelays = 3
 )
 
 // relayAPI compartilha uma API do pion com mDNS desligado: evita o custo/latência
