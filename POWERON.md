@@ -17,4 +17,6 @@ usada pela plataforma Power On (fm1.com.br) para as ligações de WhatsApp dentr
 
 ## Alterações nossas
 
-(nenhuma ainda)
+- `GET /api/sessions/{sid}/qr.png`: devolve o QR do pareamento em PNG (o Broker guarda o último
+  QR de cada sessão). Usado pelo painel de chips da Power On, que não escuta o SSE.
+  Arquivos: `cmd/server/poweron_qr.go`, `broker.go` (LastQR) e a rota em `httpapi.go`.

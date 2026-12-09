@@ -125,6 +125,17 @@ type Broker struct {
 	HostForSession func(sessionID string) string
 	// InboxForSession resolve a caixa (inbox) do Chatwoot da sessão (0 = nenhuma).
 	InboxForSession func(sessionID string) int
+
+	// poweron: ultimo QR de cada sessao (para GET /api/sessions/{sid}/qr.png)
+	qrMu   sync.Mutex
+	lastQR map[string]string
+}
+
+// LastQR devolve o ultimo QR emitido para a sessao ("" = nenhum).
+func (b *Broker) LastQR(sessionID string) string {
+	b.qrMu.Lock()
+	defer b.qrMu.Unlock()
+	return b.lastQR[sessionID]
 }
 
 func (b *Broker) scopeOf(sessionID string) (sc sessionScope) {
@@ -352,6 +363,12 @@ func sessionListFor(s *subscriber, sessions []SessionInfo, scopes map[string]ses
 // QR/pareamento: painel admin e a conta dona da sessão (o AstraChat pareia por
 // ela); nunca widgets de outras contas, que poderiam parear o número.
 func (b *Broker) emitSessionQR(sessionID, qr string) {
+	b.qrMu.Lock()
+	if b.lastQR == nil {
+		b.lastQR = map[string]string{}
+	}
+	b.lastQR[sessionID] = qr
+	b.qrMu.Unlock()
 	b.broadcastForSession(sessionID, map[string]any{"type": "session-qr", "sessionId": sessionID, "qr": qr})
 }
 
