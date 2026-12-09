@@ -1,0 +1,20 @@
+# Cópia do AstraCalls usada pela Power On
+
+Esta é a cópia (fork) do [AstraOnlineWeb/AstraCalls](https://github.com/AstraOnlineWeb/AstraCalls)
+usada pela plataforma Power On (fm1.com.br) para as ligações de WhatsApp dentro da Central.
+
+- **Base:** upstream `main` em b13ea93 (v1.1.8, 07/12/2026), sem alterações de código.
+- **Imagem:** `ghcr.io/fabiomachado619/astracalls`, montada pelo workflow
+  `.github/workflows/imagem-poweron.yml` (só amd64, runner gratuito do GitHub).
+  Nunca montar imagem na VPS.
+- **Onde roda:** VPS manager1 (Docker Swarm), no lugar do serviço `astracalls_wacalls`.
+  Em produção, usar sempre a tag fixa `:sha-xxxxxxx`, nunca `:main`.
+- **Correções nossas:** commit nesta cópia com mensagem clara; anotar aqui embaixo.
+- **Puxar melhorias do original:** "Sync fork" no GitHub (ou merge do upstream),
+  conferir o CHANGELOG, gerar imagem nova e trocar a tag na VPS com backup do Postgres.
+- **Licença:** AGPL-3.0. Mudanças feitas aqui ficam públicas nesta cópia. A Power On só
+  conversa com o AstraCalls pela API, então o código da Power On não é afetado.
+
+## Alterações nossas
+
+(nenhuma ainda)
