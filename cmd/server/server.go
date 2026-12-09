@@ -53,6 +53,12 @@ func newServer(ctx context.Context, pgURL, pgNamespace, staticDir string, maxCal
 	broker.AccountForSession = mgr.accountIDForSession
 	broker.HostForSession = mgr.hostForSession
 	broker.InboxForSession = mgr.inboxIDForSession
+	// poweron: eventos de ligacao vao para o webhook da sessao
+	broker.CallEventFn = func(sessionID string, data map[string]any) {
+		if sess, ok := mgr.Get(sessionID); ok {
+			sess.dispatchWebhook("call", data)
+		}
+	}
 
 	// Gateway SIP: o PBX/softphone do cliente se registra aqui (modelo Wavoip).
 	// Endereço configurável por WACALLS_SIP_ADDR (padrão 0.0.0.0:5060).

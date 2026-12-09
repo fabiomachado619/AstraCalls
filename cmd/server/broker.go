@@ -129,6 +129,9 @@ type Broker struct {
 	// poweron: ultimo QR de cada sessao (para GET /api/sessions/{sid}/qr.png)
 	qrMu   sync.Mutex
 	lastQR map[string]string
+
+	// poweron: avisa o webhook da sessao a cada mudanca de ligacao (evento "call")
+	CallEventFn func(sessionID string, data map[string]any)
 }
 
 // LastQR devolve o ultimo QR emitido para a sessao ("" = nenhum).
@@ -382,6 +385,7 @@ func (b *Broker) upsertCall(r CallRecord) {
 		"type": "call-status", "sessionId": r.SessionID, "id": r.CallID, "owner": r.Owner,
 		"status": r.Status, "peer": r.Peer, "startedAt": r.StartedAt, "held": r.Held,
 	})
+	b.poweronCallEvent(r, "")
 }
 
 func (b *Broker) getCall(id string) (*CallRecord, bool) {
@@ -466,6 +470,7 @@ func (b *Broker) endCall(id, reason string) {
 		"type": "call-ended", "sessionId": sessionID, "id": id, "owner": owner, "reason": reason, "endedAt": now,
 	})
 	b.broadcastCallList()
+	b.poweronCallEvent(ended, reason)
 }
 
 func (b *Broker) broadcastCallList() {
@@ -515,6 +520,12 @@ func (b *Broker) emitIncoming(sessionID, id, peer, phone, name string, video boo
 		"phone": phone, "name": name,
 		"video": video, "offeredAt": time.Now().UnixMilli(), "source": "whatsapp",
 	})
+	if fn := b.CallEventFn; fn != nil {
+		go fn(sessionID, map[string]any{
+			"callId": id, "direction": "inbound", "status": "offer", "peer": peer,
+			"phone": phone, "name": name, "video": video, "at": time.Now().UnixMilli(),
+		})
+	}
 }
 
 // emitIncomingSIP é o "incoming" de uma ligação SIP atendida pelo modo agente:
