@@ -112,7 +112,10 @@ func ParseRelayFromAck(ackNode *waBinary.Node) ParsedRelayAck {
 				continue
 			}
 
-			tokenID := attrStringOr(rc.Attrs, "token_id", "0")
+			// poweron: o relay "cruzado" (o que liga ao aparelho do outro lado) vem com
+			// xtoken_id em vez de token_id. Sem isso caia no token "0" (de outro relay) e
+			// a gente nao recebia o audio do cliente quando o relay dele nao era oferecido.
+			tokenID := attrStringOr(rc.Attrs, "token_id", attrStringOr(rc.Attrs, "xtoken_id", "0"))
 			authTokenID := wanode.AttrString(rc.Attrs, "auth_token_id")
 			relayName := wanode.AttrString(rc.Attrs, "relay_name")
 			protocol := wanode.AttrInt(rc.Attrs, "protocol", 0)
