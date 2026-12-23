@@ -116,17 +116,27 @@ func (s *server) uploadMedia(sess *Session, w http.ResponseWriter, r *http.Reque
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return nil, false
 	}
-	var up whatsmeow.UploadResponse
-	if mt == whatsmeow.MediaVideo {
-		up, err = sess.uploadVideo(r.Context(), data) // poweron: índice do MP4 no começo
-	} else {
-		up, err = sess.client.Upload(r.Context(), data, mt)
-	}
+	up, err := sess.client.Upload(r.Context(), data, mt)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return nil, false
 	}
 	return &up, true
+}
+
+// uploadVideoMessage busca o vídeo, prepara (poweron_video.go) e sobe.
+func (s *server) uploadVideoMessage(sess *Session, w http.ResponseWriter, r *http.Request, b64, url, mime, caption string) (*waE2E.VideoMessage, bool) {
+	data, err := fetchMedia(b64, url)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return nil, false
+	}
+	vm, err := sess.uploadVideo(r.Context(), data, mime, caption)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return nil, false
+	}
+	return vm, true
 }
 
 // ---- Handlers de envio ----
@@ -319,21 +329,11 @@ func (s *server) handleSendVideo(w http.ResponseWriter, r *http.Request) {
 		MentionAll                         bool `json:"mentionAll"` // marca todos do grupo (fantasma: sem @ no texto)
 	}
 	_ = json.NewDecoder(r.Body).Decode(&b)
-	up, ok := s.uploadMedia(sess, w, r, b.Base64, b.URL, whatsmeow.MediaVideo)
+	vm, ok := s.uploadVideoMessage(sess, w, r, b.Base64, b.URL, b.Mimetype, b.Caption)
 	if !ok {
 		return
 	}
-	mime := b.Mimetype
-	if mime == "" {
-		mime = "video/mp4"
-	}
-	msg := &waE2E.Message{VideoMessage: &waE2E.VideoMessage{
-		Caption: proto.String(b.Caption), Mimetype: proto.String(mime),
-		URL: &up.URL, DirectPath: &up.DirectPath, MediaKey: up.MediaKey,
-		FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256, FileLength: proto.Uint64(up.FileLength),
-		StreamingSidecar:  up.StreamingSidecar,
-		MediaKeyTimestamp: proto.Int64(time.Now().Unix()),
-	}}
+	msg := &waE2E.Message{VideoMessage: vm}
 	applyContextInfo(msg, sess.buildSendContext(r.Context(), b.QuotedMessageID, b.Participant, b.FromMe, sess.autoMentions(r.Context(), b.To, b.Caption, withMentionAll(b.Mentions, b.MentionAll))))
 	s.send(sess, w, r, b.To, msg)
 }
@@ -352,21 +352,11 @@ func (s *server) handleSendPtv(w http.ResponseWriter, r *http.Request) {
 		FromMe                       bool
 	}
 	_ = json.NewDecoder(r.Body).Decode(&b)
-	up, ok := s.uploadMedia(sess, w, r, b.Base64, b.URL, whatsmeow.MediaVideo)
+	vm, ok := s.uploadVideoMessage(sess, w, r, b.Base64, b.URL, b.Mimetype, "")
 	if !ok {
 		return
 	}
-	mime := b.Mimetype
-	if mime == "" {
-		mime = "video/mp4"
-	}
-	msg := &waE2E.Message{PtvMessage: &waE2E.VideoMessage{
-		Mimetype: proto.String(mime),
-		URL:      &up.URL, DirectPath: &up.DirectPath, MediaKey: up.MediaKey,
-		FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256, FileLength: proto.Uint64(up.FileLength),
-		StreamingSidecar:  up.StreamingSidecar,
-		MediaKeyTimestamp: proto.Int64(time.Now().Unix()),
-	}}
+	msg := &waE2E.Message{PtvMessage: vm}
 	applyContextInfo(msg, sess.buildSendContext(r.Context(), b.QuotedMessageID, b.Participant, b.FromMe, nil))
 	s.send(sess, w, r, b.To, msg)
 }

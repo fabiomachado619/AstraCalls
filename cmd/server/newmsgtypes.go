@@ -151,42 +151,36 @@ func (s *server) handleSendAlbum(w http.ResponseWriter, r *http.Request) {
 	var nImg, nVid uint32
 	for i, it := range b.Items {
 		kind := albumItemKind(it)
-		mt := whatsmeow.MediaImage
-		if kind == "video" {
-			mt = whatsmeow.MediaVideo
-		}
 		data, ferr := fetchMedia(it.Base64, it.URL)
 		if ferr != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]any{"error": ferr.Error(), "item": i})
 			return
 		}
-		up, uerr := sess.client.Upload(r.Context(), data, mt)
+		if kind == "video" {
+			vm, verr := sess.uploadVideo(r.Context(), data, it.Mimetype, it.Caption) // poweron_video.go
+			if verr != nil {
+				writeJSON(w, http.StatusInternalServerError, map[string]any{"error": verr.Error(), "item": i})
+				return
+			}
+			nVid++
+			msgs = append(msgs, &waE2E.Message{VideoMessage: vm})
+			continue
+		}
+		up, uerr := sess.client.Upload(r.Context(), data, whatsmeow.MediaImage)
 		if uerr != nil {
 			writeJSON(w, http.StatusInternalServerError, map[string]any{"error": uerr.Error(), "item": i})
 			return
 		}
 		mime := it.Mimetype
-		if kind == "video" {
-			nVid++
-			if mime == "" {
-				mime = "video/mp4"
-			}
-			msgs = append(msgs, &waE2E.Message{VideoMessage: &waE2E.VideoMessage{
-				Caption: proto.String(it.Caption), Mimetype: proto.String(mime),
-				URL: &up.URL, DirectPath: &up.DirectPath, MediaKey: up.MediaKey,
-				FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256, FileLength: proto.Uint64(up.FileLength),
-			}})
-		} else {
-			nImg++
-			if mime == "" {
-				mime = "image/jpeg"
-			}
-			msgs = append(msgs, &waE2E.Message{ImageMessage: &waE2E.ImageMessage{
-				Caption: proto.String(it.Caption), Mimetype: proto.String(mime),
-				URL: &up.URL, DirectPath: &up.DirectPath, MediaKey: up.MediaKey,
-				FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256, FileLength: proto.Uint64(up.FileLength),
-			}})
+		nImg++
+		if mime == "" {
+			mime = "image/jpeg"
 		}
+		msgs = append(msgs, &waE2E.Message{ImageMessage: &waE2E.ImageMessage{
+			Caption: proto.String(it.Caption), Mimetype: proto.String(mime),
+			URL: &up.URL, DirectPath: &up.DirectPath, MediaKey: up.MediaKey,
+			FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256, FileLength: proto.Uint64(up.FileLength),
+		}})
 	}
 	album := &waE2E.Message{AlbumMessage: &waE2E.AlbumMessage{
 		ExpectedImageCount: proto.Uint32(nImg), ExpectedVideoCount: proto.Uint32(nVid),

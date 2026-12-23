@@ -1380,18 +1380,12 @@ func (s *Session) sendChatwootFile(ctx context.Context, jid types.JID, fileType,
 		}
 		return s.sendAndMark(ctx, jid, &waE2E.Message{AudioMessage: am})
 	case "video":
-		up, e := s.uploadVideo(ctx, data) // poweron: índice do MP4 no começo
+		vm, e := s.uploadVideo(ctx, data, "video/mp4", caption) // poweron_video.go
 		if e != nil {
 			return "", e
 		}
-		return s.sendAndMark(ctx, jid, &waE2E.Message{VideoMessage: &waE2E.VideoMessage{
-			Caption: proto.String(caption), Mimetype: proto.String("video/mp4"),
-			URL: &up.URL, DirectPath: &up.DirectPath, MediaKey: up.MediaKey,
-			FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256, FileLength: proto.Uint64(up.FileLength),
-			StreamingSidecar:  up.StreamingSidecar,
-			MediaKeyTimestamp: proto.Int64(time.Now().Unix()),
-			ContextInfo:       quote,
-		}})
+		vm.ContextInfo = quote
+		return s.sendAndMark(ctx, jid, &waE2E.Message{VideoMessage: vm})
 	default:
 		up, e := s.client.Upload(ctx, data, whatsmeow.MediaDocument)
 		if e != nil {

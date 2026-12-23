@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"net/http"
-	"time"
 
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/proto/waE2E"
@@ -152,21 +151,11 @@ func (s *server) handleStatusVideo(w http.ResponseWriter, r *http.Request) {
 	}
 	var b struct{ Base64, URL, Caption, Mimetype string }
 	_ = json.NewDecoder(r.Body).Decode(&b)
-	up, ok := s.uploadMedia(sess, w, r, b.Base64, b.URL, whatsmeow.MediaVideo)
+	vm, ok := s.uploadVideoMessage(sess, w, r, b.Base64, b.URL, b.Mimetype, b.Caption)
 	if !ok {
 		return
 	}
-	mime := b.Mimetype
-	if mime == "" {
-		mime = "video/mp4"
-	}
-	s.sendTo(sess, w, r, types.StatusBroadcastJID, &waE2E.Message{VideoMessage: &waE2E.VideoMessage{
-		Caption: proto.String(b.Caption), Mimetype: proto.String(mime),
-		URL: &up.URL, DirectPath: &up.DirectPath, MediaKey: up.MediaKey,
-		FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256, FileLength: proto.Uint64(up.FileLength),
-		StreamingSidecar:  up.StreamingSidecar,
-		MediaKeyTimestamp: proto.Int64(time.Now().Unix()),
-	}})
+	s.sendTo(sess, w, r, types.StatusBroadcastJID, &waE2E.Message{VideoMessage: vm})
 }
 
 // POST /api/sessions/{sid}/status/audio  {base64|url}
