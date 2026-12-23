@@ -22,3 +22,6 @@ usada pela plataforma Power On (fm1.com.br) para as ligações de WhatsApp dentr
   Arquivos: `cmd/server/poweron_qr.go`, `broker.go` (LastQR) e a rota em `httpapi.go`.
 - `POST /messages/audio` com `ptt:true, convert:true`: converte qualquer áudio (webm/mp3/wav) em OGG/Opus
   com ondinhas e duração antes de enviar (reaproveita `transcodeVoice`). Arquivo: `messaging.go`.
+- Envio de vídeo: o índice do MP4 (moov) vai para o começo antes do upload, sem recodificar. Sem isso, o
+  `StreamingSidecar` (que chegou na v1.1.x) fazia o celular do cliente dar erro ao baixar o vídeo. Se não der para
+  arrumar, o vídeo vai sem o sidecar. Arquivos: `poweron_video.go`, `messaging.go` e `chatwoot.go`.

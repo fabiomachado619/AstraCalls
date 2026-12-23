@@ -116,7 +116,12 @@ func (s *server) uploadMedia(sess *Session, w http.ResponseWriter, r *http.Reque
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return nil, false
 	}
-	up, err := sess.client.Upload(r.Context(), data, mt)
+	var up whatsmeow.UploadResponse
+	if mt == whatsmeow.MediaVideo {
+		up, err = sess.uploadVideo(r.Context(), data) // poweron: índice do MP4 no começo
+	} else {
+		up, err = sess.client.Upload(r.Context(), data, mt)
+	}
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return nil, false

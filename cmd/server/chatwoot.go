@@ -1380,7 +1380,7 @@ func (s *Session) sendChatwootFile(ctx context.Context, jid types.JID, fileType,
 		}
 		return s.sendAndMark(ctx, jid, &waE2E.Message{AudioMessage: am})
 	case "video":
-		up, e := s.client.Upload(ctx, data, whatsmeow.MediaVideo)
+		up, e := s.uploadVideo(ctx, data) // poweron: índice do MP4 no começo
 		if e != nil {
 			return "", e
 		}
